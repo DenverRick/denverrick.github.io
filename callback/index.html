@@ -3,9 +3,78 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
   <title>Tesla sign-in complete</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; }
+    h1 { font-size: 1.6rem; }
+    #code-box { display: block; width: 100%; box-sizing: border-box; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.5rem; line-height: 1.4; padding: 1rem; border: 2px solid #333; border-radius: 10px; min-height: 7rem; resize: vertical; word-break: break-all; }
+    #copy-btn { margin-top: 1rem; font-size: 1.4rem; padding: 0.8rem 2rem; border-radius: 10px; border: 0; background: #0a66c2; color: #fff; cursor: pointer; }
+    #copy-status { margin-top: 0.6rem; font-size: 1.1rem; min-height: 1.4rem; }
+    .instructions { font-size: 1.3rem; font-weight: 600; }
+    .error { color: #b00020; font-size: 1.2rem; }
+  </style>
 </head>
 <body>
-  <p>Tesla sign-in complete, you can close this tab.</p>
+  <h1>Tesla sign-in complete</h1>
+
+  <div id="has-code" hidden>
+    <textarea id="code-box" readonly spellcheck="false" aria-label="Tesla authorization code"></textarea>
+    <button id="copy-btn" type="button">Copy</button>
+    <div id="copy-status" aria-live="polite"></div>
+    <p class="instructions">Copy this code and paste it into the secure field in your Tesla chat.</p>
+  </div>
+
+  <p id="no-code" class="error" hidden>No code was found in this link. Please start the Tesla sign-in again from your Tesla chat.</p>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get("code") || "";
+      var error = params.get("error") || "";
+      var hasBox = document.getElementById("has-code");
+      var noCode = document.getElementById("no-code");
+      var box = document.getElementById("code-box");
+      var btn = document.getElementById("copy-btn");
+      var status = document.getElementById("copy-status");
+
+      if (!code) {
+        if (error) {
+          noCode.textContent = "Tesla sign-in did not finish (" + error + "). Please start again from your Tesla chat.";
+        }
+        noCode.hidden = false;
+        return;
+      }
+
+      box.value = code; // set as text only; never sent anywhere
+      hasBox.hidden = false;
+
+      function selectCode() {
+        box.focus();
+        box.select();
+        try { box.setSelectionRange(0, box.value.length); } catch (e) {}
+      }
+
+      function fallbackCopy() {
+        selectCode();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) {}
+        status.textContent = ok ? "Copied!" : "Selected. Press and hold, then choose Copy.";
+      }
+
+      btn.addEventListener("click", function () {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(box.value).then(function () {
+            status.textContent = "Copied!";
+          }, fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      });
+
+      box.addEventListener("click", selectCode);
+    })();
+  </script>
 </body>
 </html>
